@@ -251,6 +251,28 @@ h3{font-size:18px;margin:0;font-weight:700;line-height:1.25}
 .leaflet-popup-content .pop .tag{font-size:12px}
 .stop-row{width:100%;border:0;background:none;text-align:left;color:inherit}
 .stop-row + .stop-row{border-top:1px solid var(--line)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-w{font-size:12px;font-weight:700;color:var(--mute);text-align:center;padding:2px 0}
+.cal-c{min-height:78px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:3px;text-align:left;min-width:0;overflow:hidden}
+.cal-c.out{background:transparent;border-style:dashed;opacity:.45}
+.cal-c.sel{border:2px solid var(--fg)}
+.cal-c.today .cal-n{color:var(--accent)}
+.cal-n{font-family:var(--f-display);font-weight:800;font-size:18px;line-height:1}
+.cal-n small{font-family:var(--f-body);font-size:11px;font-weight:700;color:var(--mute);margin-left:3px}
+.cal-stay{font-size:11px;font-weight:700;border-radius:5px;padding:1px 4px;background:var(--sunk);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-stay.reserva{background:var(--l1);color:#fff}
+.cal-stay.montanha{background:var(--l2);color:#fff}
+.cal-stay.hotel{background:var(--sky);color:#fff}
+.cal-t{display:none;font-size:12px;color:var(--mute);line-height:1.25}
+@media (max-width:759px){.cal{gap:3px}.cal-c{padding:4px 3px}.cal-stay{font-size:10px;padding:1px 2px;text-overflow:clip;letter-spacing:-.02em}.cal-n small{display:none}}
+.cal-dots{display:flex;gap:3px;margin-top:auto}
+.cal-dots i{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.cal-dots i.idea{background:none;border:1.5px dashed var(--sky)}
+.cal-key{display:inline-flex;align-items:center;gap:6px}
+.cal-key b{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block}
+.cal-key.idea b{background:none;border:1.5px dashed var(--sky)}
+@media (min-width:760px){.cal-c{min-height:112px;padding:8px}.cal-t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.cal-stay{font-size:12px}}
+.cal-day .list-row{gap:10px}
 .mapbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:6px;overflow:hidden}
 svg.map{display:block;width:100%;height:auto}
 .map .ridge{fill:var(--sky);opacity:.12}
@@ -434,6 +456,7 @@ details.script pre{white-space:pre-wrap;font-family:var(--f-body);font-size:16px
 const sv=(d,w=2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I={
  hoje:sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+ cal:sv('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
  roteiro:sv('<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/>'),
  atividades:sv('<path d="M3 20l6-11 4 7 3-4 5 8z"/><path d="M9 9l2 3"/>'),
  wine:sv('<path d="M8 3h8l-.5 6a3.5 3.5 0 0 1-7 0zM12 12.5V20M8.5 21h7"/>'),
@@ -711,7 +734,9 @@ function renderNet(){
   else if(q){b.hidden=false;b.className="net";b.innerHTML=`${I.cloud}Enviando`}
   else b.hidden=true;
 }
-function route(){let h=location.hash.slice(1).split("-")[0];if(h==="trilhas")h="atividades";S.view=VIEWS.some(v=>v[0]===h)?h:"hoje";render();window.scrollTo(0,0)}
+function route(){
+  const dl=location.hash.match(/^#dia-([A-Za-z0-9]+)$/);if(dl){S.sub.roteiro="dias";history.replaceState(null,"","#roteiro");S.view="roteiro";render();setTimeout(()=>document.getElementById("dia-"+dl[1])?.scrollIntoView({block:"start"}),80);return}
+  let h=location.hash.slice(1).split("-")[0];if(h==="trilhas")h="atividades";S.view=VIEWS.some(v=>v[0]===h)?h:"hoje";render();window.scrollTo(0,0)}
 window.addEventListener("hashchange",route);
 
 /* ---------- HOJE ---------- */
@@ -756,9 +781,9 @@ function offlineBanner(){
 /* ---------- ROTEIRO ---------- */
 function viewRoteiro(){
   const sub=S.sub.roteiro;
-  const segs=[["dias","Dias"],["mapa","Mapa"],["agua","Água"],["reservas","Reservas"]];
-  const body={dias:roteiroDias,mapa:roteiroMapa,agua:roteiroAgua,reservas:roteiroReservas}[sub]();
-  return `<div class="page-head"><div class="eyebrow">Roteiro</div><h1>${{dias:"Dia a dia",mapa:"A forma da rota",agua:"Água e despejo",reservas:"Contatos e reservas"}[sub]}</h1></div>
+  const segs=[["dias","Dias"],["cal","Calendário"],["mapa","Mapa"],["agua","Água"],["reservas","Reservas"]];
+  const body={dias:roteiroDias,cal:roteiroCal,mapa:roteiroMapa,agua:roteiroAgua,reservas:roteiroReservas}[sub]();
+  return `<div class="page-head"><div class="eyebrow">Roteiro</div><h1>${{dias:"Dia a dia",cal:"Calendário da viagem",mapa:"A forma da rota",agua:"Água e despejo",reservas:"Contatos e reservas"}[sub]}</h1></div>
   <div class="seg" role="group" aria-label="Partes do roteiro">${segs.map(([k,l])=>`<button type="button" data-sub="roteiro|${k}" aria-pressed="${sub===k}">${l}</button>`).join("")}</div>${body}`;
 }
 function roteiroDias(){
@@ -773,7 +798,8 @@ function roteiroDias(){
 function dayCard(x,compact,i,len){
   const p=stayOf(x.pernoite); const h=x.pernoite==="hotel"?chosenHotel():null;
   const isToday=x.date===today(); const started=today()>=(days()[0]?.date||"9");
-  const first=p?(nightsBy()[p.id]||[])[0]:null; const repeat=!!(first&&first.id!==x.id);
+  // "same stay as the night before" only for consecutive nights; Suizo on 21/12 and 1/1 are two separate stays
+  const first=p?(runOf(p.id,x.date)||{days:[x]}).days[0]:null; const repeat=!!(first&&first.id!==x.id);
   const progs=trailsOf(x.id); const plan=progs.filter(t=>!isIdea(t)), opts=progs.filter(isIdea);
   const tipo=p?p.tipo:"";
   const leg=x.para?`<div class="leg"><span>${I.car}${x.de?esc(x.de)+" → ":""}<b>${esc(x.para)}</b></span>${+x.km?`<span><b>${fmt(x.km)} km</b>${x.horas?" · "+esc(x.horas):""}</span>`:""}${x.kmFonte==="estimativa"&&+x.km?`<span class="tag">estimativa</span>`:""}</div>`:(+x.km?`<div class="leg"><span>${I.car}${fmt(x.km)} km${x.horas?" · "+esc(x.horas):""}</span></div>`:`<div class="leg">Sem deslocamento</div>`);
@@ -806,7 +832,7 @@ function dayCard(x,compact,i,len){
       ${p.precoArs?`<div class="meta"><span>${ars(p.precoArs)} por noite (${brl(toBRL(p.precoArs,"ARS"))})</span>${p.pagamento?`<span>${esc(p.pagamento)}</span>`:""}</div>`:p.pagamento?`<div class="meta"><span>${esc(p.pagamento)}</span></div>`:""}
       ${p.horario?`<div class="meta"><span>${I.clock}${esc(p.horario)}</span></div>`:""}
       ${svcHtml(p)}`}
-      <div class="row">${p.telefone?`<a class="btn sm" href="${telHref(p.telefone)}">${I.phone}Ligar</a>`:""}${waHref(p.telefone)?`<a class="btn sm" href="${waHref(p.telefone)}" target="_blank" rel="noopener">${I.chat}WhatsApp</a>`:""}<a class="btn sm ghost" href="${esc(mapsHref((h?h.nome:p.nome)+" "+(p.lugar||"Mendoza")))}" target="_blank" rel="noopener">${I.pin}Mapa</a><button class="btn sm ghost" type="button" data-stay="${esc(p.id)}">Detalhes</button></div>
+      <div class="row">${p.telefone?`<a class="btn sm" href="${telHref(p.telefone)}">${I.phone}Ligar</a>`:""}${waHref(p.telefone)?`<a class="btn sm" href="${waHref(p.telefone)}" target="_blank" rel="noopener">${I.chat}WhatsApp</a>`:""}<a class="btn sm ghost" href="${esc(mapsHref((h?h.nome:p.nome)+" "+(p.lugar||"Mendoza")))}" target="_blank" rel="noopener">${I.pin}Mapa</a><button class="btn sm ghost" type="button" data-stay="${esc(p.id)}">Detalhes</button>${repeat?"":agendaBtn((r=>r&&stayEvent(r))(runOf(p.id,x.date)))}</div>
     </div>`:x.fase==="volta"?`<div class="sleep hotel"><h4>${esc(C().voo?.volta||"Voo de volta")}</h4></div>`:"";
   const optHtml=(opts.length?`<div class="progs">${opts.map(t=>progRow(t)+(t.antes?`<div class="opt-antes">${esc(t.antes)}</div>`:"")).join("")}</div>`:"")+notes(nt.opc);
   const flexTag=x.coringa?`<span class="tag sky" title="Dia que pode ser trocado, encurtado ou usado se o tempo virar">Dia coringa</span>`:"";
@@ -863,6 +889,84 @@ function runs(list){
   }
   return out.join(" · ");
 }
+/* calendar: Google Calendar links (one event at a time, like the sadosboets "Jadd to calendar") and an .ics with everything */
+const TZ="America/Argentina/Mendoza";
+const SHORT={suizo:"Suizo",rincon:"Rincón",pincheira:"Pincheira",payunia:"La Amarga",llancanelo:"El Sauce",bosquecito:"Bosquecito",ranquil:"Luncay",tipi:"Tipi",hotel:"Hotel"};
+const stayShort=p=>p.id==="hotel"&&chosenHotel()?chosenHotel().nome.split(" ")[0]:SHORT[p.id]||p.nome.split(" ")[0];
+const ymd=x=>x.replace(/-/g,"");
+// consecutive nights at one place become one event: check-in day to check-out day
+function stayRuns(){
+  const out=[];let cur=null;
+  for(const x of days()){
+    const p=x.pernoite&&stayOf(x.pernoite);
+    if(p&&cur&&cur.p.id===p.id&&addDays(cur.last,1)===x.date){cur.last=x.date;cur.days.push(x);continue}
+    cur=p?{p,first:x.date,last:x.date,days:[x]}:null; if(cur)out.push(cur);
+  }
+  return out;
+}
+const runOf=(stayId,date)=>stayRuns().find(r=>r.p.id===stayId&&r.days.some(d=>d.date===date));
+function stayEvent(r){
+  const p=r.p, nights=r.days.length;
+  const lbl=(l,v)=>(l.find(x=>x[0]===v)||[,""])[1];
+  return {title:`Pernoite: ${stayName(p)}`,start:r.first,end:addDays(r.last,1),place:[stayName(p),p.lugar].filter(Boolean).join(", "),day:r.days[0].id,
+    details:[`${nights} ${nights===1?"noite":"noites"} (${runs(r.days.map(d=>d.date))}). ${TIPOS[p.tipo]||""}.`,
+      `Regra: ${lbl(POLITICAS,pol(p))}. Situação: ${lbl(SITUACOES,sit(p))}. Pagamento: ${lbl(PAGS,pag(p))}.`,
+      p.horario?"Horário: "+p.horario:"",p.telefone?"Telefone: "+p.telefone:"",p.pagamento?"Aceita: "+p.pagamento:""].filter(Boolean).join("\n")};
+}
+function actEvent(t){
+  const d=dayById(t.dia); if(!d)return null;
+  return {title:(isIdea(t)?"Ideia: ":"")+t.nome,start:d.date,end:addDays(d.date,1),place:t.onde||"",day:d.id,
+    details:[tipoOf(t)[1]+(t.tipo==="trilha"?" · "+LEVELS[+t.nivel||0][0]:""),t.tempo?"Tempo: "+t.tempo:"",hasPrice(t)?"Preço: "+priceLine(t):"",t.antes?"Antes: "+t.antes:"",t.obs||"",t.link||""].filter(Boolean).join("\n")};
+}
+function gcal(ev){
+  const q=new URLSearchParams({action:"TEMPLATE",text:ev.title,dates:`${ymd(ev.start)}/${ymd(ev.end)}`,ctz:TZ});
+  if(ev.place)q.set("location",ev.place);
+  q.set("details",[ev.details,`${location.origin}/#dia-${ev.day}`].filter(Boolean).join("\n\n"));
+  return "https://calendar.google.com/calendar/render?"+q;
+}
+const agendaBtn=(ev,big)=>ev?`<a class="btn sm ${big?"":"ghost"}" href="${esc(gcal(ev))}" target="_blank" rel="noopener" title="Adicionar ao Google Agenda">${I.cal}Agenda</a>`:"";
+function downloadIcs(){
+  const e=s=>String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+  const stamp=new Date().toISOString().replace(/[-:]/g,"").slice(0,15)+"Z";
+  const evs=[...stayRuns().map(r=>[stayEvent(r),"stay-"+r.p.id+"-"+r.first]),...D().trilhas.filter(t=>!isIdea(t)).map(t=>[actEvent(t),"act-"+t.id])].filter(x=>x[0]);
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Wilders em Mendoza//PT","CALSCALE:GREGORIAN","X-WR-CALNAME:Wilders em Mendoza"];
+  for(const[ev,uid]of evs)lines.push("BEGIN:VEVENT",`UID:${uid}@wilders-mendoza`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ymd(ev.start)}`,`DTEND;VALUE=DATE:${ymd(ev.end)}`,
+    `SUMMARY:${e(ev.title)}`,ev.place?`LOCATION:${e(ev.place)}`:"",`DESCRIPTION:${e(ev.details+"\n\n"+location.origin+"/#dia-"+ev.day)}`,"END:VEVENT");
+  lines.push("END:VCALENDAR");
+  const blob=new Blob([lines.filter(Boolean).join("\r\n")],{type:"text/calendar"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="wilders-mendoza.ics";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+  toast(`Arquivo com ${evs.length} eventos baixado`);
+}
+function roteiroCal(){
+  const ds=days(); if(!ds.length)return"";
+  const byDate=Object.fromEntries(ds.map(x=>[x.date,x]));
+  const first=ds[0].date, last=ds[ds.length-1].date;
+  const mon=x=>{const d=dObj(x);return addDays(x,-((d.getDay()+6)%7))};
+  const start=mon(first); const cells=[];
+  for(let x=start;x<=last||dObj(x).getDay()!==1;x=addDays(x,1))cells.push(x);
+  const t=today(); const sel=byDate[S.calDay]?S.calDay:(byDate[t]?t:first);
+  const cell=x=>{const d=byDate[x];if(!d)return `<div class="cal-c out"><span class="cal-n">${+x.slice(8)}</span></div>`;
+    const p=d.pernoite&&stayOf(d.pernoite); const acts=trailsOf(d.id); const plan=acts.filter(a=>!isIdea(a)).length, ideas=acts.length-plan;
+    return `<button type="button" class="cal-c${x===sel?" sel":""}${x===t?" today":""}" data-calday="${x}" aria-pressed="${x===sel}" aria-label="${wd(x)} ${dm(x)}: ${esc(d.titulo)}">
+      <span class="cal-n">${+x.slice(8)}${x.slice(8)==="01"||x===first?`<small>${x.slice(5,7)==="12"?"dez":"jan"}</small>`:""}</span>
+      ${p?`<span class="cal-stay ${esc(p.tipo)}">${esc(stayShort(p))}</span>`:d.fase==="volta"?`<span class="cal-stay hotel">Voo</span>`:""}
+      <span class="cal-t">${esc(d.titulo)}</span>
+      ${plan||ideas?`<span class="cal-dots">${"<i></i>".repeat(Math.min(plan,4))}${"<i class=\"idea\"></i>".repeat(Math.min(ideas,3))}</span>`:""}
+    </button>`};
+  const d=byDate[sel]; const p=d.pernoite&&stayOf(d.pernoite); const r=p&&runOf(p.id,d.date);
+  const acts=trailsOf(d.id).sort((a,b)=>(isIdea(a)?1:0)-(isIdea(b)?1:0));
+  return `<p class="lead" style="margin:-4px 0 12px">Toque num dia para ver o pernoite e as atividades. O botão <b>Agenda</b> abre o Google Agenda (a do Gmail) já preenchido; é só salvar.</p>
+  <div class="cal" role="grid" aria-label="Calendário da viagem">${["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(w=>`<div class="cal-w">${w}</div>`).join("")}${cells.map(cell).join("")}</div>
+  <div class="legend"><span><i class="reserva"></i>Reserva natural</span><span><i></i>Camping</span><span><i class="montanha"></i>Montanha</span><span><i class="hotel"></i>Hotel</span><span class="cal-key"><b></b>Atividade</span><span class="cal-key idea"><b></b>Ideia</span></div>
+  <section class="card pad cal-day" style="margin-top:14px">
+    <div class="row"><div style="flex:1;min-width:0"><div class="eyebrow">${wd(d.date)} ${dm(d.date)}</div><h3 style="margin-top:2px">${esc(d.titulo)}</h3></div><a class="btn sm ghost" href="#roteiro" data-goday="${esc(d.id)}">Ver o dia</a></div>
+    ${p?`<div class="list-row" style="padding:12px 0 0"><span class="t"><b>${esc(stayName(p))}</b><small>${r&&r.days.length>1?`${r.days.length} noites: ${runs(r.days.map(x=>x.date))}`:"1 noite"}</small><span class="stay-tags" style="margin-top:6px">${stayTags(p)}</span></span>${agendaBtn(r&&stayEvent(r))}</div>`:d.fase==="volta"?`<p class="muted" style="margin:10px 0 0">${esc(C().voo?.volta||"Voo de volta")}</p>`:""}
+    ${acts.length?`<div class="blk-h" style="margin-top:14px">Atividades</div>${acts.map(a=>`<div class="list-row" style="padding:8px 0"><span class="t"><b>${isIdea(a)?'<span class="tag sky">Ideia</span> ':""}${esc(a.nome)}</b><small>${esc([tipoOf(a)[1],a.tempo,hasPrice(a)?priceParts(a)[0]:""].filter(Boolean).join(" · "))}</small></span>${agendaBtn(actEvent(a))}</div>`).join("")}`:`<p class="muted small" style="margin:12px 0 0">Nenhuma atividade neste dia.</p>`}
+  </section>
+  <div class="card pad" style="margin-top:14px"><div class="row"><div style="flex:1;min-width:200px"><b>Tudo de uma vez</b><div class="muted small">Um arquivo .ics com os ${stayRuns().length} pernoites e as atividades do roteiro (sem as ideias). No computador: Google Agenda, Configurações, Importar. No iPhone, abrir o arquivo já adiciona.</div></div>
+    <button class="btn sm" type="button" data-act="ics">${I.download}Baixar .ics</button></div></div>`;
+}
+
 /* real map: Leaflet (vendored, so it works offline) over OpenTopoMap relief tiles; tiles seen once are kept by the service worker.
    Positions are approximate and the lines follow the main roads only roughly. */
 const GEO={mendoza:[-32.857,-68.893],valle:[-34.79,-68.52],pincheira:[-35.525,-69.80],payunia:[-36.10,-69.30],llancanelo:[-35.60,-69.18],potrerillos:[-32.955,-69.195],uspallata:[-32.59,-69.33],penitentes:[-32.835,-69.845]};
@@ -1034,7 +1138,7 @@ function roteiroReservas(){
       ${p.regra?`<div class="small">${esc(p.regra)}</div>`:""}${p.fonte?`<div class="by">Fonte: ${esc(p.fonte)}</div>`:""}
       <dl class="kv">${p.precoNota?`<dt>Preço</dt><dd>${esc(p.precoNota)}</dd>`:""}${p.pagamento?`<dt>Aceita</dt><dd>${esc(p.pagamento)}</dd>`:""}${p.horario?`<dt>Horário</dt><dd>${esc(p.horario)}</dd>`:""}${p.telefone?`<dt>Telefone</dt><dd>${esc(p.telefone)}</dd>`:""}${p.email?`<dt>E-mail</dt><dd>${esc(p.email)}</dd>`:""}</dl>
       ${svcHtml(p)}${p.obs?`<p class="muted small" style="margin:0">${esc(p.obs)}</p>`:""}</div>
-      <div class="stay-f">${p.telefone?`<a class="btn sm" href="${telHref(p.telefone)}">${I.phone}Ligar</a>`:""}${waHref(p.telefone)?`<a class="btn sm" href="${waHref(p.telefone)}" target="_blank" rel="noopener">${I.chat}WhatsApp</a>`:""}${p.email?`<a class="btn sm ghost" href="mailto:${esc(p.email)}">${I.mail}E-mail</a>`:""}${p.link?`<a class="btn sm ghost" href="${esc(p.link)}" target="_blank" rel="noopener">${I.link}Site</a>`:""}<button class="btn sm ghost right" type="button" data-editstay="${esc(p.id)}">${I.edit}Editar</button></div>
+      <div class="stay-f">${p.telefone?`<a class="btn sm" href="${telHref(p.telefone)}">${I.phone}Ligar</a>`:""}${waHref(p.telefone)?`<a class="btn sm" href="${waHref(p.telefone)}" target="_blank" rel="noopener">${I.chat}WhatsApp</a>`:""}${p.email?`<a class="btn sm ghost" href="mailto:${esc(p.email)}">${I.mail}E-mail</a>`:""}${p.link?`<a class="btn sm ghost" href="${esc(p.link)}" target="_blank" rel="noopener">${I.link}Site</a>`:""}${stayRuns().filter(r=>r.p.id===p.id).map(r=>agendaBtn(stayEvent(r))).join("")}<button class="btn sm ghost right" type="button" data-editstay="${esc(p.id)}">${I.edit}Editar</button></div>
       ${p.roteiro?`<details class="script"><summary>O que perguntar (em espanhol)</summary><pre>${esc(p.roteiro)}</pre></details>`:""}
     </div>`}).join("")}</div>`;
 }
@@ -1070,7 +1174,7 @@ function trailCard(t){
     ${t.obs?`<p class="muted">${esc(t.obs)}</p>`:""}
     ${t.link?`<a class="small" href="${esc(t.link)}" target="_blank" rel="noopener">Ver mais</a>`:""}
     ${t.by?`<div class="by">Sugerido por ${esc(t.by)}</div>`:""}
-  </div><div class="trail-f">${idea?`<button class="btn sm primary" type="button" data-promote="${esc(t.id)}">${I.plus}Colocar no roteiro</button>`:d?`<a class="btn sm ghost" href="#roteiro" data-goday="${esc(d.id)}">Ver o dia</a>`:""}<button class="btn sm ghost right" type="button" data-edittrail="${esc(t.id)}">${I.edit}Editar</button></div></article>`;
+  </div><div class="trail-f">${idea?`<button class="btn sm primary" type="button" data-promote="${esc(t.id)}">${I.plus}Colocar no roteiro</button>`:d?`<a class="btn sm ghost" href="#roteiro" data-goday="${esc(d.id)}">Ver o dia</a>`:""}${agendaBtn(actEvent(t))}<button class="btn sm ghost right" type="button" data-edittrail="${esc(t.id)}">${I.edit}Editar</button></div></article>`;
 }
 // an idea goes into the plan on its suggested day; without one, pick the day first
 function promote(id){
@@ -1222,6 +1326,8 @@ document.getElementById("main").addEventListener("click",e=>{
   else if(ds.mapmode){S.mapMode=ds.mapmode;ls.set("w_mapmode",ds.mapmode);render()}
   else if(ds.stop!==undefined){const m=S.mapMarkers&&S.mapMarkers[+ds.stop];if(m&&S.map){S.map.setView(m.getLatLng(),11);m.openPopup();document.getElementById("lmap").scrollIntoView({block:"center",behavior:"smooth"})}}
   else if(ds.act==="savetiles")saveTiles();
+  else if(ds.calday){S.calDay=ds.calday;render()}
+  else if(ds.act==="ics")downloadIcs();
   else if(ds.tick){const c=D().checklist.find(x=>x.id===ds.tick);if(c)upd("checklist",c.id,c.feito?{feito:false,feitoPor:null}:{feito:true,feitoPor:S.me})}
   else if(ds.delcheck){const c=D().checklist.find(x=>x.id===ds.delcheck);if(c&&del("checklist",c.id,`tirou "${c.texto}" da lista`))toast("Item apagado",()=>setItem("checklist",c.id,c,`devolveu "${c.texto}" para a lista`))}
   else if(ds.done){const p=D().pendencias.find(x=>x.id===ds.done);if(p)upd("pendencias",p.id,p.feito?{feito:false,feitoPor:null,feitoEm:null}:{feito:true,feitoPor:S.me,feitoEm:Date.now()},p.feito?`reabriu a pendência "${p.titulo}"`:`resolveu "${p.titulo}"`)}
